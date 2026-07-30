@@ -52,3 +52,35 @@ def revoke_guest_tokens() -> None:
         f"Revoked outstanding guest tokens. Revocation version is now {new_version}.",
         fg="green",
     )
+
+
+@click.command()
+@with_appcontext
+def guest_token_status() -> None:
+    """
+    Report the current guest-token revocation status.
+
+    Prints the current revocation version (via
+    ``get_current_guest_token_revocation_version``) and whether
+    ``GUEST_TOKEN_REVOCATION_ENABLED`` is on. Read-only: it neither bumps the
+    version nor mints or invalidates any token.
+    """
+    # pylint: disable=import-outside-toplevel
+    from superset.security.guest_token import (
+        get_current_guest_token_revocation_version,
+    )
+
+    enabled = current_app.config["GUEST_TOKEN_REVOCATION_ENABLED"]
+    version = get_current_guest_token_revocation_version()
+
+    click.secho(f"Guest token revocation version: {version}", fg="green")
+    click.secho(
+        f"GUEST_TOKEN_REVOCATION_ENABLED: {enabled}",
+        fg="green" if enabled else "yellow",
+    )
+    if not enabled:
+        click.secho(
+            "Warning: revocation is not enforced at validation time until you "
+            "enable the feature.",
+            fg="yellow",
+        )

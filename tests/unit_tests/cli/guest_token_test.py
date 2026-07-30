@@ -18,7 +18,7 @@ from click.testing import CliRunner
 from flask import current_app
 from pytest_mock import MockerFixture
 
-from superset.cli.guest_token import revoke_guest_tokens
+from superset.cli.guest_token import guest_token_status, revoke_guest_tokens
 
 
 def test_revoke_guest_tokens_reports_new_version(
@@ -56,3 +56,40 @@ def test_revoke_guest_tokens_warns_when_feature_disabled(
     assert "GUEST_TOKEN_REVOCATION_ENABLED is False" in result.output
     # The version is still bumped and reported even when not enforced.
     assert "Revocation version is now 1" in result.output
+
+
+def test_guest_token_status_reports_version_and_enabled(
+    mocker: MockerFixture, app_context: None
+) -> None:
+    """The status command reports the current version and enabled flag."""
+    current_app.config["GUEST_TOKEN_REVOCATION_ENABLED"] = True
+    get_version = mocker.patch(
+        "superset.security.guest_token.get_current_guest_token_revocation_version",
+        return_value=5,
+    )
+
+    result = CliRunner().invoke(guest_token_status)
+
+    assert result.exit_code == 0
+    get_version.assert_called_once_with()
+    assert "Guest token revocation version: 5" in result.output
+    assert "GUEST_TOKEN_REVOCATION_ENABLED: True" in result.output
+
+
+def test_guest_token_status_warns_when_feature_disabled(
+    mocker: MockerFixture, app_context: None
+) -> None:
+    """With the feature off, the status command warns it is not enforced."""
+    current_app.config["GUEST_TOKEN_REVOCATION_ENABLED"] = False
+    get_version = mocker.patch(
+        "superset.security.guest_token.get_current_guest_token_revocation_version",
+        return_value=0,
+    )
+
+    result = CliRunner().invoke(guest_token_status)
+
+    assert result.exit_code == 0
+    get_version.assert_called_once_with()
+    assert "Guest token revocation version: 0" in result.output
+    assert "GUEST_TOKEN_REVOCATION_ENABLED: False" in result.output
+    assert "not enforced at validation time" in result.output
