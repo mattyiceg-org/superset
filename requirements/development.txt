@@ -420,7 +420,7 @@ httpx==0.28.1
     #   mcp
 httpx-sse==0.4.1
     # via mcp
-humanize==4.12.3
+humanize==4.16.0
     # via
     #   -c requirements/base-constraint.txt
     #   apache-superset
